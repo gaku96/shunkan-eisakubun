@@ -10,13 +10,14 @@
 ## 現状の事実
 
 - APIキーは localStorage と IndexedDB に**平文**で保存される。暗号化はしていない。
-- 「引き継ぎコード」は Base64 であり暗号ではない。**APIキーを含む**ため、共有すると漏れる。
+- 「引き継ぎコード」と書き出しファイルは暗号化されていない。APIキーは含めない（v81 以前に作られたものには含まれる場合がある）。
 - 通信先は CSP の `connect-src` で自サイトと `generativelanguage.googleapis.com` に限定している。
 - CSP は `script-src 'unsafe-inline'` を許可しているため、XSS の防御は `escapeHtml` が頼り。
 
 ## 必ず守ること
 
 - AI生成文、自作カード、復元データを `innerHTML` に入れるときは `escapeHtml` を通す。
+- 端末の外へ出すデータは `settingsForExport()` を通し、APIキーを除く。
 - APIキーをログ、エラー表示、リポジトリに出さない。
 - `connect-src` に通信先を足すときは理由をPRに書く。
 - 外部CDNのスクリプトを読み込まない。

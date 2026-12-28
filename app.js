@@ -4,15 +4,15 @@
   const STORAGE_KEY = "shunkan-eisakubun-v1";
   const DB_NAME = "shunkan-eisakubun-audio";
   const DB_STORE = "cache";
-  const AUDIO_VER = "v81";
+  const AUDIO_VER = "v82";
 
   // 起動時に古いバージョンの音声キャッシュ(CacheStorage)を自動パージ
-  if ("caches" in window && localStorage.getItem("shunkan_audio_purged_v81") !== "1") {
+  if ("caches" in window && localStorage.getItem("shunkan_audio_purged_v82") !== "1") {
     caches.keys().then((keys) => {
       Promise.all(
         keys.filter((k) => k !== `shunkan-eisakubun-${AUDIO_VER}`).map((k) => caches.delete(k))
       ).then(() => {
-        try { localStorage.setItem("shunkan_audio_purged_v81", "1"); } catch {}
+        try { localStorage.setItem("shunkan_audio_purged_v82", "1"); } catch {}
       });
     }).catch(() => {});
   }
@@ -301,7 +301,10 @@
         req.onsuccess = (e) => {
           const cursor = e.target.result;
           if (cursor) {
-            list.push({ key: String(cursor.key), blob: cursor.value });
+            // 同じストアに状態の控え(__STATE_BACKUP__、APIキー入りの文字列)もあるため音声だけを対象にする
+            if (cursor.value instanceof Blob) {
+              list.push({ key: String(cursor.key), blob: cursor.value });
+            }
             cursor.continue();
           } else {
             resolve(list);
@@ -3902,6 +3905,13 @@
   const copyTransferCodeBtn = $("#copy-transfer-code-btn");
   const pasteTransferCodeBtn = $("#paste-transfer-code-btn");
 
+  // 端末の外へ出すデータには Gemini APIキーを含めない。
+  // 空文字ではなく項目ごと除くことで、復元先に登録済みのキーを上書きしない。
+  function settingsForExport() {
+    const { geminiApiKey, ...rest } = state.settings;
+    return rest;
+  }
+
   function generateTransferCode() {
     saveCurrentSettingsFromForm();
     const payload = {
@@ -3910,7 +3920,7 @@
       exportedAt: Date.now(),
       state: {
         activeCourse: state.activeCourse,
-        settings: state.settings,
+        settings: settingsForExport(),
         cards: state.cards,
         history: state.history,
         favorites: state.favorites,
@@ -3972,7 +3982,7 @@
         prompt("以下の引き継ぎコードを全選択してコピーしてください：", code);
       } else {
         showToast("📋 引き継ぎコードをコピーしました！");
-        alert("📋 引き継ぎコードをコピーしました！\n\nホーム画面に追加したアプリを開き、「設定 ➔ コードから復元」を押して貼り付けてください。");
+        alert("📋 引き継ぎコードをコピーしました！\n\nホーム画面に追加したアプリを開き、「設定 ➔ コードから復元」を押して貼り付けてください。\n\n※Gemini APIキーは安全のため含まれません。お使いの場合は移行先で再入力してください。");
       }
     } catch (err) {
       alert("コードの作成に失敗しました: " + err.message);
@@ -4032,7 +4042,7 @@
         version: 1,
         appName: "shunkan-eisakubun",
         exportedAt: new Date().toISOString(),
-        state: state,
+        state: { ...state, settings: settingsForExport() },
         audioCount: audioList.length,
         audioCache: audioList
       };
@@ -4104,10 +4114,10 @@
 
       await updateCacheCount();
       if (syncStatus) {
-        syncStatus.textContent = `✓ 復元完了！APIキー、設定、音声キャッシュ（${restoredCount}件）を同期しました。`;
+        syncStatus.textContent = `✓ 復元完了！設定、学習履歴、音声キャッシュ（${restoredCount}件）を同期しました。`;
         syncStatus.className = "status-msg success";
       }
-      alert(`🎉 復元・同期が完了しました！\nAPIキー、設定、学習履歴、および音声キャッシュ（${restoredCount}件）をiPhoneに反映しました。`);
+      alert(`🎉 復元・同期が完了しました！\n設定、学習履歴、および音声キャッシュ（${restoredCount}件）を反映しました。\n\n※Gemini APIキーは安全のため書き出しファイルに含まれません。未登録の場合は設定画面で入力してください。`);
       location.reload();
     } catch (err) {
       console.error("Import sync error:", err);

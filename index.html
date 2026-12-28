@@ -26,7 +26,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
   <title>瞬間パターントレーニング | 実戦英会話・口語70構文</title>
-  <link rel="stylesheet" href="style.css?v=81">
+  <link rel="stylesheet" href="style.css?v=82">
 </head>
 <body>
   <svg id="app-svg-icons" style="display:none;" xmlns="http://www.w3.org/2000/svg">
@@ -1087,7 +1087,7 @@
         <div style="color: var(--muted); font-size: 0.78rem; margin-bottom: 10px; line-height: 1.45;">
           💡 <strong>iPhoneのホーム画面に追加された方へ</strong><br>
           Appleの仕様により、Safariとホーム画面アプリは別々の保存場所になります。<br>
-          Safariで学習していたデータは「引き継ぎコード」で一瞬で復元・移行できます。
+          Safariで学習していたデータは「引き継ぎコード」で一瞬で復元・移行できます。Gemini APIキーは含まれないため、移行先で再入力してください。
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
           <button type="button" class="btn small primary" id="copy-transfer-code-btn" style="flex:1 1 140px; justify-content:center;">
@@ -1316,7 +1316,7 @@
         <p style="margin: 0 0 10px; color: var(--muted);">「瞬間パターントレーニング」は、英語の瞬発力と構文運用力を高めるための無料学習Webアプリケーション（PWA）です。</p>
 
         <h4 style="margin: 6px 0 2px; font-size: 0.92rem; color: var(--accent);">2. プライバシー & データの保護方針</h4>
-        <p style="margin: 0 0 10px; color: var(--muted);">・本アプリはユーザー登録不要でご利用いただけます。<br>・学習進捗、設定、および入力されたGemini APIキーは、お客様の端末（ブラウザのLocalStorage / IndexedDB）内にのみ安全に保存され、外部サーバーへ無断送信されることは一切ありません。</p>
+        <p style="margin: 0 0 10px; color: var(--muted);">・本アプリはユーザー登録不要でご利用いただけます。<br>・学習進捗、設定、および入力されたGemini APIキーは、お客様の端末（ブラウザのLocalStorage / IndexedDB）内に保存されます。APIキーは暗号化されないため、共用端末では登録しないでください。<br>・運営者のサーバーへの送信はありません。AI機能の利用時のみ、APIキーと入力テーマ・例文がGoogleのGemini APIへ送信されます。<br>・引き継ぎコードと書き出しファイルにAPIキーは含まれません。</p>
 
         <h4 style="margin: 6px 0 2px; font-size: 0.92rem; color: var(--accent);">3. 免責事項</h4>
         <p style="margin: 0 0 10px; color: var(--muted);">・本アプリのコンテンツやAI生成結果の正確性・完全性については細心の注意を払っておりますが、いかなる保証も行うものではありません。<br>・本アプリの利用によって生じたいかなる損害についても、開発者は責任を負いかねます。</p>
@@ -1416,8 +1416,8 @@
   <!-- 紙吹雪用 Canvas -->
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="data.js?v=81"></script>
-  <script src="app.js?v=81"></script>
+  <script src="data.js?v=82"></script>
+  <script src="app.js?v=82"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
