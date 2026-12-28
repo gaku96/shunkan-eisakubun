@@ -3,7 +3,18 @@ const fs = require('fs');
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 
-const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// CHROME_PATH で上書き可。未指定なら Mac / クラウド / CI(Linux) の順に探す
+const CHROME_PATH = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/opt/pw-browsers/chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium'
+].find(p => p && fs.existsSync(p));
+if (!CHROME_PATH) {
+  console.error('Chrome が見つかりません。CHROME_PATH=/path/to/chrome を指定してください');
+  process.exit(1);
+}
 const PORT = 8089;
 const ROOT = path.resolve(__dirname, '..');
 

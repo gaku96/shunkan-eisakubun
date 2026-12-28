@@ -1,4 +1,10 @@
 {
+  "private": true,
+  "scripts": {
+    "check": "node test/check_static.js",
+    "test:e2e": "node test/test_suite.js",
+    "test": "npm run check && npm run test:e2e"
+  },
   "devDependencies": {
     "puppeteer-core": "^25.13.0"
   }
