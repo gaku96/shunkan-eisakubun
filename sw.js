@@ -1,10 +1,10 @@
-const CACHE_NAME = "shunkan-eisakubun-v81";
+const CACHE_NAME = "shunkan-eisakubun-v82";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=81",
-  "./app.js?v=81",
-  "./data.js?v=81",
+  "./style.css?v=82",
+  "./app.js?v=82",
+  "./data.js?v=82",
   "./manifest.json",
   "./ogp.png",
   "./icon.png",

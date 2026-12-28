@@ -15,7 +15,7 @@ if (!CHROME_PATH) {
   console.error('Chrome が見つかりません。CHROME_PATH=/path/to/chrome を指定してください');
   process.exit(1);
 }
-const PORT = 8089;
+const PORT = Number(process.env.PORT) || 8089;
 const ROOT = path.resolve(__dirname, '..');
 
 // 1. Simple local static file server
@@ -300,6 +300,67 @@ async function runDeviceTests(browser, deviceConfig, errors, warnings) {
   await page.close();
 }
 
+// 端末の外へ出すデータに Gemini APIキーが混ざらないこと、復元で既存キーが消えないことを確認
+async function runExportSecurityTest(browser, errors) {
+  console.log('\n--- [Security] Exported data must not contain the API key ---');
+  const KEY = 'AIzaTESTONLY-not-a-real-key';
+  const STORE = 'shunkan-eisakubun-v1';
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  const check = (ok, label) => {
+    if (ok) console.log(`✓ ${label}`);
+    else errors.push(`[Security] ${label}`);
+  };
+  page.on('pageerror', err => errors.push(`[Security Page Error] ${err}`));
+  page.on('dialog', d => d.accept());
+  await page.evaluateOnNewDocument((store, key) => {
+    if (!localStorage.getItem(store)) {
+      localStorage.setItem(store, JSON.stringify({
+        hasSeenCoachTour: true, favorites: ['1-0'], settings: { geminiApiKey: key }
+      }));
+    }
+    window.__clip = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async t => { window.__clip = t; }, readText: async () => window.__clip }
+    });
+    const orig = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = blob => { window.__exported = blob; return orig(blob); };
+    HTMLAnchorElement.prototype.click = function () {};
+  }, STORE, KEY);
+  const saved = () => page.evaluate(store => JSON.parse(localStorage.getItem(store)), STORE);
+  const press = sel => page.$eval(sel, el => el.click());
+
+  await page.goto(`http://localhost:${PORT}/index.html`, { waitUntil: 'networkidle0' });
+  await page.click('#open-settings');
+
+  await press('#copy-transfer-code-btn');
+  await page.waitForFunction(() => window.__clip);
+  const code = await page.evaluate(() => window.__clip);
+  const codeJson = Buffer.from(code, 'base64').toString('utf8');
+  check(JSON.parse(codeJson).state.favorites.includes('1-0'), 'Transfer code carries learning data');
+  check(!codeJson.includes(KEY) && !codeJson.includes('geminiApiKey'), 'Transfer code has no API key');
+
+  await press('#export-sync-btn');
+  await page.waitForFunction(() => window.__exported, { timeout: 5000 });
+  const fileJson = await page.evaluate(() => window.__exported.text());
+  check(JSON.parse(fileJson).state.favorites.includes('1-0'), 'Export file carries learning data');
+  check(!fileJson.includes(KEY) && !fileJson.includes('geminiApiKey'), 'Export file has no API key');
+  check((await saved()).settings.geminiApiKey === KEY, 'Exporting keeps the key on this device');
+
+  await press('#paste-transfer-code-btn');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  check((await saved()).settings.geminiApiKey === KEY, 'Restoring from a code keeps the existing key');
+
+  const tmp = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'shunkan-')), 'export.json');
+  fs.writeFileSync(tmp, fileJson);
+  const input = await page.$('#sync-file-input');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), input.uploadFile(tmp)]);
+  const after = await saved();
+  check(after.settings.geminiApiKey === KEY && after.favorites.includes('1-0'), 'Restoring from a file keeps the existing key');
+  fs.rmSync(path.dirname(tmp), { recursive: true });
+  await context.close();
+}
+
 async function runTests() {
   await new Promise(r => server.listen(PORT, r));
   console.log(`Local test server running at http://localhost:${PORT}`);
@@ -331,6 +392,9 @@ async function runTests() {
       isMobile: false,
       hasTouch: false
     }, errors, warnings);
+
+    // 3. Exported data must not leak the API key
+    await runExportSecurityTest(browser, errors);
 
   } catch (err) {
     console.error('FATAL TEST ERROR:', err);
